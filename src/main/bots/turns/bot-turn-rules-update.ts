@@ -1,3 +1,4 @@
+import { usesSoulIdentity } from '../soul-mode'
 // Orca's Tools and Rules a running bot chat should have, with the bot's name, against what its
 // provider context holds. The block is the host's own: a newer build's reaches a chat on its first
 // turn under that build, and a rename on the next turn of each chat.
@@ -19,8 +20,11 @@ import { botRulesBlock, type BotRulesOwner } from './bot-preamble'
 const KEY_VERSION = 'v2'
 
 /** The key a session's receipt stores for what an update sends. */
-export const botRulesKey = (rules: { block: string; name: string }): string =>
-  fingerprint(`${KEY_VERSION}\n${formatBotRulesText(rules)}`)
+export const botRulesKey = (rules: {
+  block: string
+  name: string
+  soulIdentity?: boolean
+}): string => fingerprint(`${KEY_VERSION}\n${formatBotRulesText(rules)}`)
 
 /** What a launch knows of the block. */
 export type BotLaunchedRules = {
@@ -30,6 +34,7 @@ export type BotLaunchedRules = {
   agent?: BotAgent
   /** The bot's name the launch prompt states. */
   name: string
+  soulIdentity?: boolean
   /** The session's resolved Orca CLI command, kept across rules updates. */
   cliCommand?: string
   /** Whether the launch gave the agent `block` (a fresh context, or one that rebuilds its prompt). */
@@ -45,6 +50,7 @@ export type BotTurnRules = {
   agent?: BotAgent
   /** The bot's name as of the latest turn, or the launch's. */
   name: string
+  soulIdentity?: boolean
   cliCommand?: string
   /** The key the agent holds, as far as Orca knows; null: unknown, so the next turn sends it. */
   held: string | null
@@ -59,6 +65,7 @@ export function botLaunchedTurnRules(launch: BotLaunchedRules): BotTurnRules {
     block,
     ...(agent ? { agent } : {}),
     name,
+    ...(launch.soulIdentity ? { soulIdentity: true } : {}),
     ...(cliCommand ? { cliCommand } : {}),
     held: delivered ? botRulesKey(launch) : recorded,
     recorded,
@@ -89,7 +96,13 @@ export function resolvedBotTurnRules(
           cliCommand
         )
       : block
-  return { ...orcaRules, block: nextBlock, name: bot?.name ?? name }
+  const { soulIdentity: _prevSoulIdentity, ...rest } = orcaRules
+  return {
+    ...rest,
+    ...(usesSoulIdentity(botId) ? { soulIdentity: true } : {}),
+    block: nextBlock,
+    name: bot?.name ?? name
+  }
 }
 
 /** `plan` with the block put first when the agent may not hold it, or only its receipt owed when the

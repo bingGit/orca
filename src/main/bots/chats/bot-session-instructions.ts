@@ -1,3 +1,4 @@
+import { usesSoulIdentity } from '../soul-mode'
 // A bot session's launch instructions, recorded in its turn context as what its agent was given.
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import type { Bot } from '../../../shared/bot-types'
@@ -168,6 +169,7 @@ export async function botSessionInstructions(
           block,
           agent,
           name: bot.name,
+          ...(usesSoulIdentity(bot.id) ? { soulIdentity: true } : {}),
           cliCommand,
           delivered: rulesDelivered(record),
           recorded: record.instructionsKey ?? null,

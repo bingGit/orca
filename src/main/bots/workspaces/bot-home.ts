@@ -1,3 +1,4 @@
+import { usesSoulIdentity } from '../soul-mode'
 // A bot's home folder: what it is (SOUL.md), what it remembers (MEMORY.md, memory/) and the files that point its agent at both.
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -215,14 +216,15 @@ export const BOT_SHELL_QUOTING =
 
 /** Orca owns these and rewrites them whenever they differ. */
 export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
+  const soul = usesSoulIdentity(bot.id)
   const clearedLook = bot.avatarRevision ? null : undefined
   return [
     {
       path: 'AGENTS.md',
       text: [
-        `# ${bot.name}`,
+        soul ? `# Orca routing label: ${bot.name}` : `# ${bot.name}`,
         '',
-        `You are ${bot.name}, a bot that runs in Orca. This folder is your home.`,
+        soul ? "Use SOUL.md for your name and identity. This folder is your home." : `You are ${bot.name}, a bot that runs in Orca. This folder is your home.`,
         '',
         '- SOUL.md says who you are and how you work. When your owner changes how you work, update it to match.',
         '- MEMORY.md is your memory: one line per fact, details in memory/<topic>.md.',

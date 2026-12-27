@@ -1,3 +1,4 @@
+import { usesSoulIdentity } from '../soul-mode'
 // What every session in a bot's home is told before its first message: how it works, who it is, and what it remembers.
 import { join } from 'node:path'
 import {
@@ -184,10 +185,11 @@ export function botSessionAgent(botAgent: BotAgent, provider: string | undefined
   return provider && isBotAgent(provider) ? provider : botAgent
 }
 
-export type BotRulesOwner = Pick<Bot, 'name'> & BotChatAppLinks & BotWakeConnectionOwner
+export type BotRulesOwner = { id?: string } & Pick<Bot, 'name'> & BotChatAppLinks & BotWakeConnectionOwner
 
 export function buildBotPreamble(
   input: {
+    id?: string
     name: string
     agent: BotAgent
     soul: string | null
@@ -199,10 +201,10 @@ export function buildBotPreamble(
 ): string {
   const soul = input.soul?.trim() ?? ''
   return [
-    `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
+    usesSoulIdentity(input.id) ? `You run in Orca. Your home is the current folder.` : `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
     block,
     `## SOUL.md\n\n${soul || '(empty)'}`,
-    botNameLine(input.name),
+    botNameLine(input.name, usesSoulIdentity(input.id)),
     `## MEMORY.md\n\n${quotedBotMemory(input.memory)}`
   ].join('\n\n')
 }
@@ -305,7 +307,7 @@ async function readBotPreamble(
   const files = await readBotHomeFiles(fs, folder)
   const block = botRulesBlock(bot.agent, bot, bot.chatApps, cliCommand)
   onRead?.(files, block)
-  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files }, block)
+  return buildBotPreamble({ id: bot.id, name: bot.name, agent: bot.agent, ...files }, block)
 }
 
 /** The preamble for a session in a bot's home workspace, read from the folder it runs in; null elsewhere. */
